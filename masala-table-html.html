@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Masala Table"/>
+<meta name="theme-color" content="#b5451b"/>
+<title>Masala Table</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fdf6f0;-webkit-tap-highlight-color:transparent}
+select,input,button{font-family:inherit}
+::-webkit-scrollbar{display:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useMemo}=React;
+
+const PRICE_LEGEND=[
+  {symbol:"$",label:"Under $15/person"},
+  {symbol:"$$",label:"$15–$35/person"},
+  {symbol:"$$$",label:"$35–$60/person"},
+  {symbol:"$$$$",label:"Over $60/person"},
+];
+
+const restaurants=[
+  {id:1,name:"Semma",neighborhood:"West Village",cuisine:"South Indian",price:"$$$",rating:4.8,reviews:980,img:"🌶️",address:"60 Greenwich Ave",hours:"5pm–10:30pm",desc:"Michelin-starred South Indian cooking rooted in Tamil village traditions. Must-try: venison Chettinad and nathai pirattal.",platform:"resy",bookingUrl:"https://resy.com/cities/new-york-ny/venues/semma"},
+  {id:2,name:"Bungalow",neighborhood:"West Village",cuisine:"Pan-Indian",price:"$$$",rating:4.6,reviews:710,img:"🏮",address:"166 Perry St",hours:"5:30pm–11pm",desc:"Inspired by India's colonial-era private clubs. Ghee-heavy comfort food in a gorgeous greenhouse dining room.",platform:"resy",bookingUrl:"https://resy.com/cities/new-york-ny/venues/bungalow-new-york"},
+  {id:3,name:"Benares",neighborhood:"West Village",cuisine:"Mughlai",price:"$$$",rating:4.3,reviews:430,img:"🫖",address:"240 W 56th St",hours:"12pm–10:30pm",desc:"Rich Mughlai curries and slow-cooked meats inspired by the streets of Varanasi.",platform:"opentable",bookingUrl:"https://www.opentable.com/benares-new-york"},
+  {id:4,name:"Adda",neighborhood:"East Village",cuisine:"North Indian",price:"$$$$",rating:4.7,reviews:860,img:"🫕",address:"107 1st Ave",hours:"5pm–11pm",desc:"From the Unapologetic Foods group — sizzling lamb parcha, tableside butter chicken, and baby goat biryani.",platform:"resy",bookingUrl:"https://resy.com/cities/new-york-ny/venues/ADDA"},
+  {id:5,name:"Milon",neighborhood:"East Village",cuisine:"Bangladeshi-Indian",price:"$$",rating:4.2,reviews:1800,img:"🎊",address:"93 1st Ave",hours:"12pm–12am",desc:"A legendary Curry Row institution — famous for wild neon décor, BYOB policy, and classic curry dishes.",platform:"direct",bookingUrl:"tel:+12122580406"},
+  {id:6,name:"Punjabi Grocery & Deli",neighborhood:"East Village",cuisine:"Punjabi",price:"$",rating:4.4,reviews:920,img:"🫙",address:"114 E 1st St",hours:"8am–11pm",desc:"Beloved basement deli serving the Punjabi community since the early 90s. Rice, chana masala, saag paneer under $10.",platform:"direct",bookingUrl:"https://maps.google.com/?q=Punjabi+Grocery+Deli+114+E+1st+St+New+York"},
+  {id:7,name:"Junoon",neighborhood:"Curry Hill",cuisine:"North Indian",price:"$$$$",rating:4.7,reviews:1240,img:"🍛",address:"27 W 24th St",hours:"12pm–10pm",desc:"Upscale modern Indian with Michelin-starred pedigree, stunning dining room, and outstanding wine list.",platform:"resy",bookingUrl:"https://resy.com/cities/new-york-ny/venues/junoon"},
+  {id:8,name:"Pongal",neighborhood:"Curry Hill",cuisine:"South Indian",price:"$$",rating:4.4,reviews:540,img:"🥘",address:"110 Lexington Ave",hours:"11:30am–10pm",desc:"Vegetarian South Indian comfort food — dosas, idli, uttapam — in the heart of NYC's Little India.",platform:"opentable",bookingUrl:"https://www.opentable.com/pongal-restaurant-new-york"},
+  {id:9,name:"Sahib",neighborhood:"Curry Hill",cuisine:"Mughlai",price:"$$$",rating:4.5,reviews:490,img:"👑",address:"104 Lexington Ave",hours:"12pm–10:30pm",desc:"Refined North Indian and Kashmiri cuisine recognized by the New York Times. Elegant Curry Hill setting.",platform:"opentable",bookingUrl:"https://www.opentable.com/sahib-restaurant-new-york"},
+  {id:10,name:"Dhaba",neighborhood:"Curry Hill",cuisine:"North Indian",price:"$$",rating:4.3,reviews:870,img:"🚛",address:"108 Lexington Ave",hours:"11:30am–10:30pm",desc:"Roadside trucker-style Indian food — hearty dals, saags, and tandoori meats at honest prices.",platform:"opentable",bookingUrl:"https://www.opentable.com/dhaba-restaurant-new-york"},
+  {id:11,name:"Awadh",neighborhood:"Curry Hill",cuisine:"Awadhi",price:"$$$",rating:4.5,reviews:380,img:"🍖",address:"2588 Broadway",hours:"12pm–10pm",desc:"Specializing in slow-cooked dum cuisine of Lucknow — exceptional galouti kebabs and fragrant biryani.",platform:"opentable",bookingUrl:"https://www.opentable.com/awadh-restaurant-new-york"},
+  {id:12,name:"Indian Accent",neighborhood:"Midtown West",cuisine:"Modern Indian",price:"$$$$",rating:4.8,reviews:1150,img:"✨",address:"123 W 56th St",hours:"12pm–2:30pm, 5:30pm–10pm",desc:"One of NYC's finest — chef Raveesh Kapoor reimagines nostalgic Indian dishes with stunning modern technique.",platform:"resy",bookingUrl:"https://resy.com/cities/new-york-ny/venues/indian-accent-new-york"},
+  {id:13,name:"Chatti",neighborhood:"Midtown West",cuisine:"Keralan",price:"$$$$",rating:4.5,reviews:390,img:"🥥",address:"252 W 37th St",hours:"12pm–10:30pm",desc:"Inspired by Kerala's toddy shops. Snacky Malabar mutton, cutlets, and toddy shop beef fry — perfect pre-theater.",platform:"resy",bookingUrl:"https://resy.com/cities/new-york-ny/venues/the-chatti"},
+  {id:14,name:"Hyderabadi Zaiqa",neighborhood:"Hell's Kitchen",cuisine:"Hyderabadi",price:"$",rating:4.6,reviews:720,img:"🍚",address:"766 9th Ave",hours:"11am–10pm",desc:"Tiny basement gem with 12+ biryanis — goat dum biryani is a must. Everything under $20.",platform:"direct",bookingUrl:"tel:+12128658364"},
+  {id:15,name:"Utsav",neighborhood:"Midtown West",cuisine:"North Indian",price:"$$$",rating:4.2,reviews:760,img:"🥗",address:"1185 6th Ave",hours:"12pm–10pm",desc:"Classic upscale Indian in Midtown — a go-to for power lunches and pre-show dinners.",platform:"opentable",bookingUrl:"https://www.opentable.com/utsav-restaurant-new-york"},
+  {id:16,name:"Desi Deli",neighborhood:"Hell's Kitchen",cuisine:"North Indian",price:"$",rating:4.3,reviews:510,img:"🧆",address:"735 9th Ave",hours:"11am–10pm",desc:"Friendly neighborhood spot for Indian comfort food — chicken tikka masala, goat curry, garlic naan done right.",platform:"direct",bookingUrl:"tel:+12122451789"},
+  {id:17,name:"Tamarind Tribeca",neighborhood:"Tribeca",cuisine:"North Indian",price:"$$$",rating:4.5,reviews:1100,img:"🍲",address:"99 Hudson St",hours:"12pm–10:30pm",desc:"Elegant Indian dining with refined menu, celebrated wine list, and gorgeous Tribeca loft setting.",platform:"opentable",bookingUrl:"https://www.opentable.com/tamarind-tribeca"},
+  {id:18,name:"Passerine",neighborhood:"Flatiron",cuisine:"Modern Indian",price:"$$$$",rating:4.7,reviews:340,img:"🦜",address:"35 E 21st St",hours:"5:30pm–10pm",desc:"Seasonal tasting-menu gem using spice blends shipped from Pune. Michelin-starred chef Chetan Shetty.",platform:"resy",bookingUrl:"https://resy.com/cities/new-york-ny/venues/passerine-new-york"},
+  {id:19,name:"Bombay Bistro",neighborhood:"NoMad",cuisine:"Pan-Indian",price:"$$",rating:4.3,reviews:620,img:"🌃",address:"37 W 26th St",hours:"11:30am–10:30pm",desc:"Relaxed, reliable Midtown Indian with a crowd-pleasing menu spanning North and South Indian classics.",platform:"opentable",bookingUrl:"https://www.opentable.com/bombay-bistro-new-york"},
+  {id:20,name:"Lungi",neighborhood:"Upper East Side",cuisine:"South Indian",price:"$$$",rating:4.6,reviews:480,img:"🥞",address:"1648 2nd Ave",hours:"11am–10pm",desc:"Rare coastal Indian and Sri Lankan on the UES — perfect masala dosa, lamprais, dungeness crab roast.",platform:"resy",bookingUrl:"https://resy.com/cities/new-york-ny/venues/lungi"},
+  {id:21,name:"Drunken Munkey",neighborhood:"Upper East Side",cuisine:"Colonial Indian",price:"$$$",rating:4.5,reviews:890,img:"🐒",address:"338 E 92nd St",hours:"5pm–11pm",desc:"Inventive cocktails and Indian-British colonial era cuisine in a playful speakeasy-style space.",platform:"resy",bookingUrl:"https://resy.com/cities/new-york-ny/venues/the-drunken-munkey"},
+  {id:22,name:"Spice Symphony",neighborhood:"Upper East Side",cuisine:"Vegetarian Indian",price:"$$",rating:4.3,reviews:560,img:"🎵",address:"1333 2nd Ave",hours:"12pm–10pm",desc:"Vibrant vegetarian and vegan Indian fare — outstanding Gobi Manchurian and paneer tikka masala.",platform:"opentable",bookingUrl:"https://www.opentable.com/spice-symphony-upper-east-side"},
+  {id:23,name:"Awadh UWS",neighborhood:"Upper West Side",cuisine:"Awadhi",price:"$$$",rating:4.5,reviews:410,img:"🏰",address:"2588 Broadway",hours:"12pm–10pm",desc:"Lucknowi dum cooking on the Upper West Side — galouti kebabs, slow-braised meats, fragrant biryanis.",platform:"opentable",bookingUrl:"https://www.opentable.com/awadh-upper-west-side-new-york"},
+  {id:24,name:"Bukhara Grill",neighborhood:"Upper West Side",cuisine:"North Indian",price:"$$",rating:4.2,reviews:530,img:"🔥",address:"217 W 85th St",hours:"11:30am–10:30pm",desc:"Reliable UWS staple with excellent tandoori cooking, hearty dals, and generous portions at fair prices.",platform:"opentable",bookingUrl:"https://www.opentable.com/bukhara-grill-upper-west-side"},
+  {id:25,name:"Tandoori Masala",neighborhood:"Harlem",cuisine:"North Indian",price:"$$",rating:4.2,reviews:320,img:"🥁",address:"1756 2nd Ave",hours:"12pm–10pm",desc:"Authentic North Indian in Harlem — generous portions of butter chicken, saag, and freshly baked naan.",platform:"direct",bookingUrl:"tel:+12129999090"},
+  {id:26,name:"Cloves Indian",neighborhood:"Harlem",cuisine:"Pan-Indian",price:"$$",rating:4.4,reviews:290,img:"🌿",address:"2485 7th Ave",hours:"11:30am–10pm",desc:"A warm neighborhood gem in Harlem serving well-spiced curries and street snacks with a welcoming vibe.",platform:"direct",bookingUrl:"tel:+12128649090"},
+  {id:27,name:"Dhamaka",neighborhood:"Lower East Side",cuisine:"Regional Indian",price:"$$$$",rating:4.7,reviews:1020,img:"💥",address:"119 Delancey St",hours:"5pm–11pm",desc:"Unapologetic Foods' boundary-pushing restaurant serving impossible-to-find regional Indian dishes. ~$100/person.",platform:"resy",bookingUrl:"https://resy.com/cities/new-york-ny/venues/dhamaka"},
+  {id:28,name:"Kanyakumari",neighborhood:"Greenwich Village",cuisine:"South Indian",price:"$$$",rating:4.7,reviews:560,img:"🐟",address:"129 W 10th St",hours:"5pm–10:30pm",desc:"Southern coastal Indian seafood — amma mess fish curry, Kerala crab, beautifully spiced vegetarian dishes.",platform:"direct",bookingUrl:"https://www.kanyakumarinyc.com"},
+  {id:29,name:"Kati Roll Company",neighborhood:"Financial District",cuisine:"Street Food",price:"$",rating:4.1,reviews:210,img:"🌯",address:"62 Stone St",hours:"11am–3pm",desc:"Casual FiDi lunch spot beloved by office workers — kati rolls, samosas, and quick curry bowls.",platform:"direct",bookingUrl:"https://www.thekatirollcompany.com"},
+  {id:30,name:"Muna",neighborhood:"Midtown East",cuisine:"Pan-Indian",price:"$$",rating:4.4,reviews:480,img:"🏠",address:"152 E 46th St",hours:"11am–10pm",desc:"Home-style Indian near Grand Central — lamb tikka masala, momos, curry mojito cocktails, warm hospitality.",platform:"opentable",bookingUrl:"https://www.opentable.com/muna-nyc"},
+  {id:31,name:"Bengal Tiger",neighborhood:"Midtown East",cuisine:"North Indian",price:"$$",rating:4.5,reviews:870,img:"🐯",address:"144 W 46th St",hours:"11:30am–10:30pm",desc:"A Midtown powerhouse — consistently excellent North Indian with one of the best lunch deals in the area.",platform:"opentable",bookingUrl:"https://www.opentable.com/bengal-tiger-indian-food-new-york"},
+];
+
+const hoods=["All","West Village","East Village","Curry Hill","Midtown West","Hell's Kitchen","Tribeca","Flatiron","NoMad","Upper East Side","Upper West Side","Harlem","Lower East Side","Greenwich Village","Financial District","Midtown East"];
+const cuisines=["All",...new Set(restaurants.map(r=>r.cuisine))];
+const ratings=["All","4.7+","4.5+","4.0+"];
+const prices=["All","$","$$","$$$","$$$$"];
+const stars=r=>"★".repeat(Math.round(r))+"☆".repeat(5-Math.round(r));
+const pColor={"$":"#2e7d32","$$":"#1565c0","$$$":"#e65100","$$$$":"#6a1b9a"};
+const pBg={"$":"#e8f5e9","$$":"#e3f2fd","$$$":"#fff3e0","$$$$":"#f3e5f5"};
+const platformLabel={resy:"Book on Resy",opentable:"Book on OpenTable",direct:"Reserve / Visit"};
+const platformColor={resy:"#c0392b",opentable:"#d35400",direct:"#b5451b"};
+
+function App(){
+  const [hood,setHood]=useState("All");
+  const [cuisine,setCuisine]=useState("All");
+  const [minRating,setMinRating]=useState("All");
+  const [priceF,setPriceF]=useState("All");
+  const [search,setSearch]=useState("");
+  const [favs,setFavs]=useState(new Set());
+  const [sel,setSel]=useState(null);
+  const [view,setView]=useState("browse");
+  const [tab,setTab]=useState("home");
+  const [legend,setLegend]=useState(false);
+
+  const minR=minRating==="All"?0:parseFloat(minRating);
+  const filtered=useMemo(()=>restaurants.filter(r=>
+    (hood==="All"||r.neighborhood===hood)&&
+    (cuisine==="All"||r.cuisine===cuisine)&&
+    (priceF==="All"||r.price===priceF)&&
+    r.rating>=minR&&
+    (search===""||r.name.toLowerCase().includes(search.toLowerCase())||
+     r.neighborhood.toLowerCase().includes(search.toLowerCase())||
+     r.cuisine.toLowerCase().includes(search.toLowerCase()))
+  ),[hood,cuisine,priceF,minR,search]);
+
+  const favList=restaurants.filter(r=>favs.has(r.id));
+  const togFav=(id,e)=>{e.stopPropagation();setFavs(p=>{const s=new Set(p);s.has(id)?s.delete(id):s.add(id);return s;});};
+  const openDetail=r=>{setSel(r);setView("detail");};
+  const openBooking=r=>window.open(r.bookingUrl,"_blank");
+
+  const PTag=({p})=><span style={{background:pBg[p],color:pColor[p],fontSize:11,fontWeight:700,padding:"2px 8px",borderRadius:20}}>{p}</span>;
+
+  const BookBtn=({r,full})=>(
+    <button onClick={e=>{e.stopPropagation();openBooking(r);}}
+      style={{width:full?"100%":"auto",padding:full?"13px":"8px 12px",background:platformColor[r.platform],color:"white",border:"none",borderRadius:full?10:8,fontWeight:700,fontSize:full?15:12,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+      {r.platform==="resy"&&"🔴"}{r.platform==="opentable"&&"🟠"}{r.platform==="direct"&&"📞"}
+      {full?platformLabel[r.platform]:"Book"}
+    </button>
+  );
+
+  const Card=({r})=>(
+    <div onClick={()=>openDetail(r)} style={{background:"white",borderRadius:14,overflow:"hidden",boxShadow:"0 2px 10px rgba(0,0,0,0.08)",cursor:"pointer",border:"1px solid #f0e6e0"}}>
+      <div style={{background:"linear-gradient(135deg,#fde8d8,#fad4b4)",fontSize:40,textAlign:"center",padding:"16px 0",position:"relative"}}>
+        {r.img}
+        <button onClick={e=>togFav(r.id,e)} style={{position:"absolute",top:8,right:8,background:"rgba(255,255,255,0.9)",border:"none",borderRadius:"50%",width:28,height:28,fontSize:13,cursor:"pointer"}}>
+          {favs.has(r.id)?"❤️":"🤍"}
+        </button>
+      </div>
+      <div style={{padding:"11px 13px"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:4}}>
+          <div style={{fontWeight:700,fontSize:14,flex:1}}>{r.name}</div>
+          <PTag p={r.price}/>
+        </div>
+        <div style={{color:"#e07b39",fontSize:11,marginTop:2}}>{stars(r.rating)} <span style={{color:"#999"}}>({r.reviews.toLocaleString()})</span></div>
+        <div style={{display:"flex",gap:4,marginTop:6,flexWrap:"wrap"}}>
+          <span style={{background:"#f3f3f3",color:"#555",fontSize:10,padding:"2px 7px",borderRadius:20}}>📍{r.neighborhood}</span>
+          <span style={{background:"#f3f3f3",color:"#555",fontSize:10,padding:"2px 7px",borderRadius:20}}>{r.cuisine}</span>
+        </div>
+        <p style={{color:"#666",fontSize:11,marginTop:7,lineHeight:1.5,marginBottom:9}}>{r.desc}</p>
+        <BookBtn r={r} full={false}/>
+      </div>
+    </div>
+  );
+
+  return(
+    <div style={{minHeight:"100vh",background:"#fdf6f0",paddingBottom:70}}>
+      <div style={{background:"linear-gradient(135deg,#b5451b,#e07b39)",padding:"14px 16px",color:"white"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div style={{display:"flex",alignItems:"center",gap:8,cursor:"pointer"}} onClick={()=>{setView("browse");setTab("home");}}>
+            <span style={{fontSize:22}}>🍛</span>
+            <div>
+              <div style={{fontSize:18,fontWeight:700,letterSpacing:1}}>Masala Table</div>
+              <div style={{fontSize:11,opacity:0.85}}>Manhattan's best Indian restaurants</div>
+            </div>
+          </div>
+          <div style={{display:"flex",gap:6}}>
+            <button onClick={()=>setLegend(!legend)} style={{background:"rgba(255,255,255,0.2)",border:"none",color:"white",borderRadius:14,padding:"4px 9px",fontSize:11,cursor:"pointer",fontWeight:600}}>💲 Prices</button>
+            <div style={{background:"rgba(255,255,255,0.2)",borderRadius:14,padding:"4px 9px",fontSize:11,display:"flex",alignItems:"center"}}>❤️ {favs.size}</div>
+          </div>
+        </div>
+        {legend&&(
+          <div style={{marginTop:10,background:"rgba(255,255,255,0.95)",borderRadius:10,padding:"11px 13px",color:"#333"}}>
+            <div style={{fontWeight:700,fontSize:12,marginBottom:7,color:"#b5451b"}}>Price Guide (per person)</div>
+            {PRICE_LEGEND.map(({symbol,label})=>(
+              <div key={symbol} style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}>
+                <PTag p={symbol}/><span style={{fontSize:12}}>{label}</span>
+              </div>
+            ))}
+            <div style={{marginTop:8,paddingTop:8,borderTop:"1px solid #eee"}}>
+              <div style={{fontWeight:700,fontSize:12,marginBottom:5,color:"#b5451b"}}>Booking Platform</div>
+              {[["🔴","Resy — instant online booking"],["🟠","OpenTable — instant online booking"],["📞","Call or visit restaurant directly"]].map(([i,l])=>(
+                <div key={i} style={{display:"flex",gap:8,alignItems:"center",marginBottom:4,fontSize:12}}><span>{i}</span>{l}</div>
+              ))}
+            </div>
+          </div>
+        )}
+        {view==="browse"&&(
+          <div style={{marginTop:10,position:"relative"}}>
+            <span style={{position:"absolute",left:10,top:"50%",transform:"translateY(-50%)",fontSize:13}}>🔍</span>
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search restaurants, neighborhoods, cuisines..."
+              style={{width:"100%",padding:"9px 10px 9px 32px",borderRadius:10,border:"none",fontSize:13,background:"rgba(255,255,255,0.95)"}}/>
+          </div>
+        )}
+      </div>
+
+      {view==="browse"&&(
+        <div style={{maxWidth:960,margin:"0 auto",padding:"13px"}}>
+          <div style={{display:"flex",gap:7,marginBottom:12}}>
+            {[["home","🏠 All"],["favorites","❤️ Saved"],["map","🗺 Map"]].map(([t,l])=>(
+              <button key={t} onClick={()=>setTab(t)} style={{padding:"7px 13px",borderRadius:20,border:"none",background:tab===t?"#b5451b":"white",color:tab===t?"white":"#555",fontWeight:600,fontSize:12,cursor:"pointer",boxShadow:"0 1px 4px rgba(0,0,0,0.1)"}}>
+                {l}
+              </button>
+            ))}
+          </div>
+
+          {tab==="map"&&(
+            <div style={{background:"white",borderRadius:14,overflow:"hidden",boxShadow:"0 2px 12px rgba(0,0,0,0.08)"}}>
+              <div style={{position:"relative",height:400,background:"linear-gradient(180deg,#d4e8d4,#c8dfc8)"}}>
+                <svg style={{position:"absolute",inset:0,width:"100%",height:"100%",opacity:0.12}} viewBox="0 0 400 400">
+                  <polygon points="200,10 260,40 300,100 310,200 300,300 260,370 200,390 140,370 100,300 90,200 100,100 140,40" fill="#4a7c4a"/>
+                </svg>
+                {[15,25,35,45,55,65,75,85].map(p=><div key={"h"+p} style={{position:"absolute",top:p+"%",left:"5%",right:"5%",height:1,background:"rgba(255,255,255,0.5)"}}/>)}
+                {[20,30,40,50,60,70,80].map(p=><div key={"v"+p} style={{position:"absolute",left:p+"%",top:"3%",bottom:"3%",width:1,background:"rgba(255,255,255,0.5)"}}/>)}
+                {[["Harlem",50,8],["UWS",28,20],["UES",70,20],["Midtown W",35,36],["Hell's K",25,38],["Midtown E",60,36],["Curry Hill",62,48],["Flatiron",50,53],["E.Village",63,61],["W.Village",40,63],["Tribeca",44,72],["FiDi",49,82],["LES",60,68],["Greenwich",46,61]].map(([n,x,y])=>(
+                  <div key={n} style={{position:"absolute",left:x+"%",top:y+"%",transform:"translate(-50%,-50%)",fontSize:8,color:"#2d5a2d",fontWeight:700,opacity:0.65,pointerEvents:"none",whiteSpace:"nowrap"}}>{n}</div>
+                ))}
+                {restaurants.map(r=>{
+                  const pos={"West Village":[40,63],"East Village":[63,61],"Curry Hill":[62,48],"Midtown West":[38,36],"Hell's Kitchen":[26,37],"Midtown East":[60,38],"Tribeca":[44,72],"Flatiron":[50,53],"NoMad":[52,50],"Upper East Side":[70,22],"Upper West Side":[28,22],"Harlem":[48,10],"Lower East Side":[63,68],"Greenwich Village":[44,60],"Financial District":[48,82]}[r.neighborhood]||[50,50];
+                  const jx=((r.id*17)%8)-4,jy=((r.id*13)%8)-4;
+                  return(
+                    <div key={r.id} onClick={()=>openDetail(r)} title={r.name}
+                      style={{position:"absolute",left:(pos[0]+jx)+"%",top:(pos[1]+jy)+"%",transform:"translate(-50%,-100%)",cursor:"pointer",zIndex:2}}>
+                      <div style={{background:favs.has(r.id)?"#e07b39":"#b5451b",borderRadius:"50% 50% 50% 0",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,transform:"rotate(-45deg)",boxShadow:"0 2px 5px rgba(0,0,0,0.3)"}}>
+                        <span style={{transform:"rotate(45deg)"}}>{r.img}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+                <div style={{position:"absolute",top:8,left:"50%",transform:"translateX(-50%)",background:"rgba(0,0,0,0.5)",color:"white",borderRadius:20,padding:"3px 12px",fontSize:10,fontWeight:600}}>Manhattan, New York</div>
+                <div style={{position:"absolute",bottom:8,right:8,background:"rgba(255,255,255,0.85)",borderRadius:8,padding:"4px 8px",fontSize:10,color:"#555"}}>Tap a pin to book</div>
+              </div>
+            </div>
+          )}
+
+          {tab==="favorites"&&(
+            favList.length===0
+              ?<div style={{textAlign:"center",color:"#aaa",marginTop:60,fontSize:15}}>No saved restaurants yet.<br/>Tap 🤍 to save your favorites!</div>
+              :<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))",gap:13}}>{favList.map(r=><Card key={r.id} r={r}/>)}</div>
+          )}
+
+          {tab==="home"&&(
+            <>
+              <div style={{display:"flex",gap:7,flexWrap:"wrap",marginBottom:10}}>
+                {[{l:"Neighborhood",v:hood,s:setHood,o:hoods},{l:"Cuisine",v:cuisine,s:setCuisine,o:cuisines},{l:"Price",v:priceF,s:setPriceF,o:prices},{l:"Min Rating",v:minRating,s:setMinRating,o:ratings}].map(f=>(
+                  <div key={f.l}>
+                    <div style={{fontSize:9,fontWeight:600,color:"#888",marginBottom:3}}>{f.l.toUpperCase()}</div>
+                    <select value={f.v} onChange={e=>f.s(e.target.value)} style={{padding:"6px 8px",borderRadius:8,border:"1px solid #ddd",background:"white",fontSize:12,cursor:"pointer"}}>
+                      {f.o.map(o=><option key={o}>{o}</option>)}
+                    </select>
+                  </div>
+                ))}
+              </div>
+              <div style={{fontSize:11,color:"#888",marginBottom:10}}>{filtered.length} restaurants in Manhattan</div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))",gap:13}}>
+                {filtered.map(r=><Card key={r.id} r={r}/>)}
+              </div>
+              {filtered.length===0&&<div style={{textAlign:"center",color:"#aaa",marginTop:50}}>No restaurants match. Try adjusting your filters!</div>}
+            </>
+          )}
+        </div>
+      )}
+
+      {view==="detail"&&sel&&(
+        <div style={{maxWidth:580,margin:"0 auto",padding:"13px"}}>
+          <button onClick={()=>setView("browse")} style={{background:"none",border:"none",color:"#b5451b",fontWeight:600,cursor:"pointer",fontSize:13,marginBottom:10}}>← Back</button>
+          <div style={{background:"white",borderRadius:16,overflow:"hidden",boxShadow:"0 4px 20px rgba(0,0,0,0.1)"}}>
+            <div style={{background:"linear-gradient(135deg,#fde8d8,#fad4b4)",fontSize:56,textAlign:"center",padding:"22px 0",position:"relative"}}>
+              {sel.img}
+              <button onClick={e=>togFav(sel.id,e)} style={{position:"absolute",top:10,right:10,background:"rgba(255,255,255,0.9)",border:"none",borderRadius:"50%",width:32,height:32,fontSize:15,cursor:"pointer"}}>
+                {favs.has(sel.id)?"❤️":"🤍"}
+              </button>
+            </div>
+            <div style={{padding:"16px"}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+                <div>
+                  <h2 style={{margin:0,fontSize:19}}>{sel.name}</h2>
+                  <div style={{color:"#e07b39",marginTop:3,fontSize:12}}>{stars(sel.rating)} <span style={{color:"#888"}}>{sel.rating} ({sel.reviews.toLocaleString()} reviews)</span></div>
+                </div>
+                <div style={{textAlign:"right"}}>
+                  <PTag p={sel.price}/>
+                  <div style={{fontSize:10,color:"#888",marginTop:3}}>{PRICE_LEGEND.find(p=>p.symbol===sel.price)?.label}</div>
+                </div>
+              </div>
+              <div style={{display:"flex",gap:5,marginTop:9,flexWrap:"wrap"}}>
+                {[["📍",sel.neighborhood],["🍽",sel.cuisine],["🕐",sel.hours]].map(([i,v])=>(
+                  <span key={v} style={{background:"#f3f3f3",color:"#555",fontSize:11,padding:"2px 8px",borderRadius:20}}>{i} {v}</span>
+                ))}
+              </div>
+              <p style={{color:"#555",marginTop:11,lineHeight:1.6,fontSize:13}}>{sel.desc}</p>
+              <p style={{color:"#888",fontSize:12,marginTop:4}}>📍 {sel.address}, New York, NY</p>
+              <hr style={{border:"none",borderTop:"1px solid #f0e6e0",margin:"14px 0"}}/>
+              <div style={{background:"#fdf6f0",borderRadius:10,padding:"12px",marginBottom:14,fontSize:12,color:"#555"}}>
+                <strong style={{color:"#b5451b"}}>How to book:</strong> This restaurant uses <strong>{sel.platform==="resy"?"Resy":sel.platform==="opentable"?"OpenTable":"direct reservation"}</strong>. Tapping the button below opens their real booking page.
+              </div>
+              <BookBtn r={sel} full={true}/>
+              <div style={{marginTop:10,textAlign:"center",fontSize:11,color:"#aaa"}}>
+                You'll be taken to {sel.platform==="resy"?"Resy.com":sel.platform==="opentable"?"OpenTable.com":"the restaurant"} to complete your real reservation
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {view==="browse"&&(
+        <div style={{position:"fixed",bottom:0,left:0,right:0,background:"white",borderTop:"1px solid #eee",display:"flex",justifyContent:"space-around",padding:"8px 0 12px",boxShadow:"0 -2px 10px rgba(0,0,0,0.07)",zIndex:100}}>
+          {[["home","🏠","Explore"],["favorites","❤️","Saved"],["map","🗺","Map"]].map(([t,i,l])=>(
+            <button key={t} onClick={()=>setTab(t)} style={{background:"none",border:"none",display:"flex",flexDirection:"column",alignItems:"center",gap:1,cursor:"pointer",color:tab===t?"#b5451b":"#aaa"}}>
+              <span style={{fontSize:18}}>{i}</span>
+              <span style={{fontSize:10,fontWeight:tab===t?700:400}}>{l}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.render(<App/>,document.getElementById("root"));
+</script>
+</body>
+</html>
